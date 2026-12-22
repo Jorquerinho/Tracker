@@ -44,7 +44,7 @@ export function normalize(data){
   if(clubBadges.reduce((n,b)=>n+b.image.length,0)>4*1024*1024)fail();
   return {schemaVersion:1,player:{name:str(data.player.name)||'Mi jugador',club:str(data.player.club),position:str(data.player.position,12)||'MC',overall:Math.floor(num(data.player.overall,1,99,65)),number:Math.floor(num(data.player.number,1,99,10))},competitions,seasons,matches,badgeTemplates,clubBadges,settings:{lastBackupAt:typeof data.settings?.lastBackupAt==='string'&&!isNaN(Date.parse(data.settings.lastBackupAt))?data.settings.lastBackupAt:null}};
 }
-export function cleanStats(s){return {goals:Math.floor(num(s.goals,0,99)),assists:Math.floor(num(s.assists,0,99)),rating:num(s.rating,0,10),minutesPlayed:Math.floor(num(s.minutesPlayed??(s.starter===false?20:90),0,150)),starter:s.starter!==false,motm:!!s.motm,teamGoalsFor:s.teamGoalsFor==null||s.teamGoalsFor===''?null:Math.floor(num(s.teamGoalsFor,0,99)),teamGoalsAgainst:s.teamGoalsAgainst==null||s.teamGoalsAgainst===''?null:Math.floor(num(s.teamGoalsAgainst,0,99))};}
+export function cleanStats(s){const didNotPlay=!!s.didNotPlay;return {goals:didNotPlay?0:Math.floor(num(s.goals,0,99)),assists:didNotPlay?0:Math.floor(num(s.assists,0,99)),rating:didNotPlay?0:num(s.rating,0,10),minutesPlayed:didNotPlay?0:Math.floor(num(s.minutesPlayed??(s.starter===false?20:90),0,150)),starter:!didNotPlay&&s.starter!==false,motm:!didNotPlay&&!!s.motm,didNotPlay,teamGoalsFor:s.teamGoalsFor==null||s.teamGoalsFor===''?null:Math.floor(num(s.teamGoalsFor,0,99)),teamGoalsAgainst:s.teamGoalsAgainst==null||s.teamGoalsAgainst===''?null:Math.floor(num(s.teamGoalsAgainst,0,99))};}
 export const activeSeason=s=>s.seasons.find(se=>se.status==='active');
 export function seasonMatches(s,id){
   const counters={};
@@ -56,7 +56,7 @@ export function seasonMatches(s,id){
 }
 export const filterMatches=(list,filter='official')=>list.filter(m=>filter==='all'||(filter==='official'?m.official:m.competitionId===filter));
 export function stats(list){
-  const done=list.filter(m=>m.status==='completed');const n=done.length;
+  const done=list.filter(m=>m.status==='completed'&&!m.stats?.didNotPlay);const n=done.length;
   const sum=key=>done.reduce((a,m)=>a+(Number(m.stats[key])||0),0);
   const goals=sum('goals'),assists=sum('assists'),minutes=sum('minutesPlayed'),starts=done.filter(m=>m.stats.starter).length,motm=done.filter(m=>m.stats.motm).length;
   return {played:n,goals,assists,minutes,starts,subs:n-starts,motm,rating:n?sum('rating')/n:0,per90:minutes?(goals+assists)*90/minutes:0,goalAvg:n?goals/n:0,assistAvg:n?assists/n:0,motmRate:n?motm/n*100:0};
